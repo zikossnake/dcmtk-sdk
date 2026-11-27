@@ -10,9 +10,11 @@ set -euo pipefail
 # filesystem location to load dicom.dic from, and without the dictionary
 # dcmdata cannot resolve tags at runtime.
 #
-# Only the modules the DICOM SCU needs are built: ofstd, oflog, dcmdata, dcmnet.
-# dcmtls is built against OpenSSL, which is compiled for iOS alongside it so the
-# SCU can negotiate the DICOM TLS security profiles. OPENSSL_IOS_DIR must point at
+# Modules: ofstd, oflog, oficonv, dcmdata, dcmnet (SCU and SCP), dcmtls (built against
+# OpenSSL, compiled for iOS alongside it), and the codecs the Storage SCP needs to decode
+# received images: dcmjpeg (JPEG baseline, extended 12-bit, lossless; needs dcmimgle and
+# dcmimage) and dcmjpls (JPEG-LS lossless and near-lossless, CharLS). zlib comes from the iOS SDK
+# (the app links libz) so deflated transfer syntax datasets can be received and read. OPENSSL_IOS_DIR must point at
 # a tree holding out-device-arm64/ and out-sim/ (see build-openssl-ios.sh).
 
 DCMTK_VERSION="DCMTK-3.6.9"
@@ -20,8 +22,8 @@ WORK="${DCMTK_WORK_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/dcmtk.XXXXXX")}"
 OUTPUT_DIR="."
 NAME="DCMTK"
 MIN_IOS="15.0"
-MODULES=(ofstd oflog dcmdata dcmnet dcmtls)
-LIBS=(libdcmtls.a libdcmnet.a libdcmdata.a liboflog.a libofstd.a liboficonv.a)
+MODULES=(ofstd oflog dcmdata dcmnet dcmtls dcmimgle dcmimage dcmjpeg dcmjpls)
+LIBS=(libdcmjpls.a libdcmtkcharls.a libdcmjpeg.a libijg8.a libijg12.a libijg16.a libdcmimage.a libdcmimgle.a libdcmtls.a libdcmnet.a libdcmdata.a liboflog.a libofstd.a liboficonv.a)
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -62,7 +64,7 @@ configure_and_build() {
     -DOPENSSL_INCLUDE_DIR="$openssl_root/include" \
     -DOPENSSL_SSL_LIBRARY="$openssl_root/lib/libssl.a" \
     -DOPENSSL_CRYPTO_LIBRARY="$openssl_root/lib/libcrypto.a" \
-    -DDCMTK_WITH_ZLIB=OFF -DDCMTK_WITH_PNG=OFF \
+    -DDCMTK_WITH_ZLIB=ON -DZLIB_INCLUDE_DIR="$(xcrun --sdk "$sdk" --show-sdk-path)/usr/include" -DZLIB_LIBRARY="$(xcrun --sdk "$sdk" --show-sdk-path)/usr/lib/libz.tbd" -DDCMTK_WITH_PNG=OFF \
     -DDCMTK_WITH_TIFF=OFF -DDCMTK_WITH_XML=OFF -DDCMTK_WITH_ICONV=OFF \
     -DDCMTK_WITH_ICU=OFF -DDCMTK_WITH_SNDFILE=OFF -DDCMTK_WITH_WRAP=OFF \
     -DDCMTK_WITH_THREADS=ON >/dev/null

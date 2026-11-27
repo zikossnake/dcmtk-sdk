@@ -16,16 +16,20 @@ were gitignored, so a fresh clone could not build.
 | `scripts/build-openssl-ios.sh` | Builds OpenSSL for iOS from the official release tarball |
 | `scripts/make_dcmtk_xcframework.sh` | Builds DCMTK from the official `DCMTK-3.6.9` tag and creates the XCFramework |
 
-Each `.a` merges the DCMTK modules the DICOM SCU needs (`ofstd`, `oflog`,
-`oficonv`, `dcmdata`, `dcmnet`, `dcmtls`) with `libssl` and `libcrypto`. The
-DICOM data dictionary is compiled in, because iOS has no `DCMDICTPATH` to load
-it from.
+Each `.a` merges the DCMTK modules the DICOM SCU and Storage SCP need (`ofstd`,
+`oflog`, `oficonv`, `dcmdata`, `dcmnet`, `dcmtls`), the image codecs the Storage SCP
+uses to decode received images (`dcmimgle`, `dcmimage`, `dcmjpeg` with `ijg8`,
+`ijg12` and `ijg16` for JPEG baseline, extended 12-bit and lossless; `dcmjpls` with
+`dcmtkcharls` for JPEG-LS lossless and near-lossless) with `libssl` and `libcrypto`.
+zlib is not bundled: it comes from the iOS SDK (`libz.tbd`), so the app must link
+`libz` to receive and read datasets in the deflated transfer syntax. The DICOM data
+dictionary is compiled in, because iOS has no `DCMDICTPATH` to load it from.
 
 ## Consuming it
 
 ```swift
 // Tuist/Package.swift
-.package(url: "git@github.com:zikossnake/dcmtk-sdk.git", exact: "1.0.1"),
+.package(url: "git@github.com:zikossnake/dcmtk-sdk.git", exact: "1.1.0"),
 ```
 
 ```swift

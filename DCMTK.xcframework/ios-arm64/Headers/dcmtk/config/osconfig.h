@@ -623,7 +623,7 @@
 /* #undef WITH_TCPWRAPPER */
 
 /* Define if we are compiling with zlib support */
-/* #undef WITH_ZLIB */
+#define WITH_ZLIB
 
 /* Define if we are compiling with any type of Multi-thread support */
 #define WITH_THREADS
